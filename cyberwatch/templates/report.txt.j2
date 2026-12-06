@@ -1,0 +1,57 @@
+CYBERWATCH THREAT DIGEST
+{{ r.since|dt }} -> {{ r.generated|dt }} UTC
+KEV: {{ r.stats.kev }} | Zero-day stories: {{ r.zero_days|length }} | Critical CVEs: {{ r.stats.critical }} | High+ CVEs: {{ r.stats.cves }} | Ransomware victims: {{ r.stats.victims }}
+
+== TOP STORIES ==
+{% for it in r.top %}
+{{ loop.index }}. {{ it.title }}{% if it.cvss %} [CVSS {{ it.cvss }}]{% endif %}
+
+   {{ it.source }}{% if it.also_reported_by %} (+{{ it.also_reported_by|join(', ') }}){% endif %} | {{ it.tags|sort|join(', ') }}{% if it.actors %} | {{ it.actors|sort|join(', ') }}{% endif %}
+
+   {{ it.url }}
+{% endfor %}
+{% if r.kev %}
+
+== ACTIVELY EXPLOITED (NEW IN CISA KEV) ==
+{% for it in r.kev %}
+- {{ it.cves[0] }} {{ it.extra.vendor }} {{ it.extra.product }} (due {{ it.extra.due_date }}){% if 'ransomware' in it.tags %} [ransomware]{% endif %}
+
+{% endfor %}
+{% endif %}
+{% if r.zero_days %}
+
+== ZERO-DAYS ==
+{% for it in r.zero_days %}
+- {{ it.title }}
+  {{ it.url }}
+{% endfor %}
+{% endif %}
+{% if r.critical_cves %}
+
+== HIGH/CRITICAL CVES (top {{ r.critical_cves|length }} of {{ r.total_cves }}) ==
+{% for it in r.critical_cves %}
+- {{ it.title }} [{{ it.cvss }}] {{ it.summary|truncate(140) }}
+{% endfor %}
+{% endif %}
+{% if r.ransomware_groups %}
+
+== RANSOMWARE LEAK-SITE ACTIVITY ==
+{% for g, n, vs in r.ransomware_groups %}
+- {{ g }}: {{ n }}
+{% endfor %}
+{% endif %}
+{% if r.actor_mentions %}
+
+== ACTORS IN THE NEWS ==
+{% for a, n in r.actor_mentions %}{{ a }} ({{ n }}){{ ', ' if not loop.last }}{% endfor %}
+
+{% endif %}
+{% if r.advisories %}
+
+== SUPPLY CHAIN ADVISORIES ==
+{% for it in r.advisories %}
+- [{{ it.severity }}] {{ it.title|truncate(100) }} - {{ it.extra.packages|join(', ')|truncate(80) }}
+{% endfor %}
+{% endif %}
+
+Full formatted report attached as HTML.

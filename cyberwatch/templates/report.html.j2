@@ -1,0 +1,173 @@
+{% macro sev_badge(it) -%}
+{% if it.cvss is not none %}<span class="sev {{ 'crit' if it.cvss >= 9 else 'high' if it.cvss >= 7 else 'med' }}">{{ '%.1f'|format(it.cvss) }}</span>{% elif it.severity %}<span class="sev {{ 'crit' if it.severity == 'CRITICAL' else 'high' if it.severity == 'HIGH' else 'med' }}">{{ it.severity|title }}</span>{% endif %}
+{%- endmacro %}
+{% macro tags(it) -%}
+{% for t in it.tags|sort if t not in ('patch',) %}<span class="tag t-{{ t }}">{{ t }}</span>{% endfor %}{% for a in it.actors|sort %}<span class="tag actor">{{ a }}</span>{% endfor %}
+{%- endmacro %}
+{% macro story(it) -%}
+<div class="story">
+  <a class="title" href="{{ it.url }}">{{ it.title }}</a> {{ sev_badge(it) }}
+  <div class="meta">{{ it.source }}{% if it.also_reported_by %} <span class="also">+ {{ it.also_reported_by|join(', ') }}</span>{% endif %} · {{ it.published|dt }}{% if it.cves %} · {{ it.cves[:4]|join(', ') }}{% endif %}</div>
+  {% if it.summary %}<div class="sum">{{ it.summary|truncate(280) }}</div>{% endif %}
+  <div>{{ tags(it) }}</div>
+</div>
+{%- endmacro %}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ r.subject }}</title>
+<style>
+  body{margin:0;background:#eef1f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1d2433;font-size:14px;line-height:1.45}
+  .wrap{max-width:860px;margin:0 auto;padding:16px}
+  .hdr{background:#0f1726;color:#e6edf7;border-radius:10px 10px 0 0;padding:22px 26px}
+  .hdr h1{margin:0;font-size:22px;letter-spacing:.3px}.hdr h1 span{color:#3ddc97}
+  .hdr .sub{color:#93a1b8;font-size:13px;margin-top:4px}
+  .stats{display:flex;flex-wrap:wrap;gap:8px;background:#16213a;padding:14px 26px;border-radius:0 0 10px 10px}
+  .stat{flex:1 1 90px;background:#1e2b49;border-radius:8px;padding:8px 10px;color:#c9d4e6;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .stat b{display:block;font-size:20px;color:#fff;letter-spacing:0}
+  .stat.alert b{color:#ff6b6b}
+  .card{background:#fff;border-radius:10px;padding:18px 22px;margin-top:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  h2{font-size:16px;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid #eef1f5}
+  h2 small{color:#7a869a;font-weight:normal;font-size:12px}
+  h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#4b5873;margin:16px 0 6px}
+  .story{padding:9px 0;border-bottom:1px solid #f0f2f6}.story:last-child{border-bottom:0}
+  a{color:#1557c0;text-decoration:none}a.title{font-weight:600;color:#14213d}
+  .meta{color:#7a869a;font-size:12px;margin-top:2px}.also{color:#2a9d6f}
+  .sum{color:#3d475c;font-size:13px;margin-top:4px}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 7px;margin:4px 4px 0 0;border-radius:10px;background:#eef1f5;color:#4b5873}
+  .tag.actor{background:#efe7ff;color:#5b3cc4}
+  .t-zero-day,.t-actively-exploited{background:#ffe3e3;color:#c92a2a;font-weight:600}
+  .t-ransomware{background:#fff0e0;color:#c2570c}.t-exploit{background:#fff3bf;color:#946200}
+  .t-supply-chain,.t-malware{background:#e3f2ff;color:#1864ab}.t-breach{background:#f3e8ff;color:#7b2cbf}
+  .sev{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;color:#fff;vertical-align:1px}
+  .sev.crit{background:#c92a2a}.sev.high{background:#e8590c}.sev.med{background:#f2a20c}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#7a869a;padding:6px 6px;border-bottom:1px solid #e3e7ee}
+  td{padding:7px 6px;border-bottom:1px solid #f0f2f6;vertical-align:top}
+  td.n{font-weight:700;text-align:right;white-space:nowrap}
+  .mono{font-family:SFMono-Regular,Consolas,Menlo,monospace;font-size:12px;white-space:nowrap}
+  .muted{color:#7a869a}.ok{color:#2a9d6f}.fail{color:#c92a2a}
+  .bar{display:inline-block;height:8px;background:#e8590c;border-radius:4px;vertical-align:middle}
+  .foot{color:#7a869a;font-size:11.5px;text-align:center;padding:16px}
+</style></head>
+<body><div class="wrap">
+
+<div class="hdr">
+  <h1>Cyber<span>Watch</span> threat digest</h1>
+  <div class="sub">{{ r.since|dt('%a %d %b %H:%M') }} → {{ r.generated|dt('%a %d %b %Y %H:%M') }} UTC · {{ r.stats.total }} items from {{ r.stats.sources_ok }}/{{ r.stats.sources_total }} sources</div>
+</div>
+<div class="stats">
+  <div class="stat {{ 'alert' if r.stats.kev }}"><b>{{ r.stats.kev }}</b>New KEV</div>
+  <div class="stat {{ 'alert' if r.zero_days }}"><b>{{ r.zero_days|length }}</b>Zero-day stories</div>
+  <div class="stat {{ 'alert' if r.stats.critical }}"><b>{{ r.stats.critical }}</b>Critical CVEs</div>
+  <div class="stat"><b>{{ r.stats.cves }}</b>High+ CVEs</div>
+  <div class="stat"><b>{{ r.stats.victims }}</b>Ransom victims</div>
+  <div class="stat"><b>{{ r.stats.news }}</b>News items</div>
+</div>
+
+{% if r.top %}
+<div class="card">
+  <h2>🔥 Top stories <small>ranked by exploitation, severity, actors and cross-source coverage</small></h2>
+  {% for it in r.top %}{{ story(it) }}{% endfor %}
+</div>
+{% endif %}
+
+{% if r.kev %}
+<div class="card">
+  <h2>🚨 Actively exploited — new in CISA KEV <small>patch these first</small></h2>
+  <table><tr><th>CVE</th><th>Product</th><th>Issue</th><th>Due</th></tr>
+  {% for it in r.kev %}
+    <tr><td class="mono"><a href="{{ it.url }}">{{ it.cves[0] }}</a>{% if 'ransomware' in it.tags %}<br><span class="tag t-ransomware">ransomware</span>{% endif %}</td>
+        <td>{{ it.extra.vendor }} {{ it.extra.product }}</td>
+        <td>{{ it.summary|truncate(180) }}</td>
+        <td class="mono">{{ it.extra.due_date or '—' }}</td></tr>
+  {% endfor %}</table>
+</div>
+{% endif %}
+
+{% if r.zero_days %}
+<div class="card">
+  <h2>💥 Zero-days &amp; in-the-wild exploitation</h2>
+  {% for it in r.zero_days %}{{ story(it) }}{% endfor %}
+</div>
+{% endif %}
+
+{% if r.trending_cves %}
+<div class="card">
+  <h2>📈 Trending CVEs <small>mentioned by multiple sources</small></h2>
+  <table><tr><th>CVE</th><th>Sources</th><th>CVSS</th><th>Description</th></tr>
+  {% for cve, n, it in r.trending_cves %}
+    <tr><td class="mono"><a href="https://nvd.nist.gov/vuln/detail/{{ cve }}">{{ cve }}</a></td><td class="n">{{ n }}</td>
+        <td>{% if it %}{{ sev_badge(it) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{{ (it.summary|truncate(160)) if it else '' }}</td></tr>
+  {% endfor %}</table>
+</div>
+{% endif %}
+
+{% if r.critical_cves %}
+<div class="card">
+  <h2>🛡️ New high &amp; critical CVEs <small>top {{ r.critical_cves|length }} of {{ r.total_cves }} from NVD</small></h2>
+  <table><tr><th>CVE</th><th>CVSS</th><th>Description</th></tr>
+  {% for it in r.critical_cves %}
+    <tr><td class="mono"><a href="{{ it.url }}">{{ it.title }}</a>{% if 'actively-exploited' in it.tags %}<br><span class="tag t-actively-exploited">KEV</span>{% endif %}</td>
+        <td>{{ sev_badge(it) }}</td><td>{{ it.summary|truncate(220) }}</td></tr>
+  {% endfor %}</table>
+</div>
+{% endif %}
+
+{% if r.ransomware_groups or r.actor_mentions %}
+<div class="card">
+  <h2>🏴 Ransomware &amp; threat groups</h2>
+  {% if r.ransomware_groups %}
+  <h3>Leak-site activity <span class="muted">({{ r.ransomware_total }} victims posted)</span></h3>
+  {% set maxn = r.ransomware_groups[0][1] %}
+  <table><tr><th>Group</th><th>Victims</th><th></th><th>Recent</th></tr>
+  {% for g, n, vs in r.ransomware_groups %}
+    <tr><td><b>{{ g }}</b></td><td class="n">{{ n }}</td><td style="width:90px"><span class="bar" style="width:{{ (80 * n / maxn)|int + 4 }}px"></span></td>
+        <td class="muted">{{ vs|join(' · ')|truncate(150) }}</td></tr>
+  {% endfor %}</table>
+  {% endif %}
+  {% if r.actor_mentions %}
+  <h3>Actors in the news</h3>
+  <div>{% for a, n in r.actor_mentions %}<span class="tag actor">{{ a }} × {{ n }}</span>{% endfor %}</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if r.advisories %}
+<div class="card">
+  <h2>📦 Supply chain &amp; package advisories <small>GitHub Advisory Database</small></h2>
+  <table><tr><th>Advisory</th><th>Sev</th><th>Packages</th></tr>
+  {% for it in r.advisories %}
+    <tr><td><a href="{{ it.url }}">{{ it.title|truncate(110) }}</a><div class="meta">{{ it.extra.ghsa }}{% if it.cves %} · {{ it.cves|join(', ') }}{% endif %}{% if 'malware' in it.tags %} · <span class="fail">malicious package</span>{% endif %}</div></td>
+        <td>{{ sev_badge(it) }}</td><td class="mono" style="white-space:normal">{{ it.extra.packages|join(', ')|truncate(90) }}</td></tr>
+  {% endfor %}</table>
+</div>
+{% endif %}
+
+{% if r.exploits %}
+<div class="card">
+  <h2>🧨 New public exploits / PoCs</h2>
+  {% for it in r.exploits %}{{ story(it) }}{% endfor %}
+</div>
+{% endif %}
+
+{% if r.news_by_topic %}
+<div class="card">
+  <h2>📰 More news by topic</h2>
+  {% for topic, its in r.news_by_topic.items() %}
+    <h3>{{ topic|replace('-', ' ') }}</h3>
+    {% for it in its %}{{ story(it) }}{% endfor %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>⚙️ Source health</h2>
+  <table><tr><th>Source</th><th>Status</th><th>Items</th><th>Time</th></tr>
+  {% for s in r.sources|sort(attribute='name') %}
+    <tr><td>{{ s.name }}</td><td class="{{ 'ok' if s.ok else 'fail' }}">{{ 'OK' if s.ok else ('FAILED: ' ~ s.error|truncate(80)) }}</td><td class="n">{{ s.count }}</td><td class="muted">{{ '%.1f'|format(s.seconds) }}s</td></tr>
+  {% endfor %}</table>
+</div>
+
+<div class="foot">Generated by CyberWatch · open-source intelligence only · verify before acting</div>
+</div></body></html>

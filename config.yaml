@@ -1,0 +1,88 @@
+# CyberWatch configuration
+# Secrets (SMTP password, API keys) go in environment variables / .env — never here.
+
+settings:
+  lookback_hours: 24            # window for each run (match your schedule)
+  output_dir: reports
+  db_path: data/seen.sqlite3    # remembers what was already reported
+  seen_retention_days: 90
+  min_items_to_send: 1          # skip email if fewer new items than this
+  attach_json: false            # also attach machine-readable JSON
+  workers: 8
+  user_agent: "CyberWatch/1.0 (+threat-intel digest; contact: you@example.com)"
+
+report_limits:
+  top: 10
+  cves: 25
+  news_per_topic: 8
+  advisories: 15
+  exploits: 10
+  ransom_groups: 12
+
+# Optional: tune priority scoring weights (see cyberwatch/enrich.py score())
+# scoring:
+#   kev: 6
+#   zero_day: 4
+#   per_extra_source: 1.5
+
+sources:
+  # ---------- Structured vulnerability / exploitation data ----------
+  - name: CISA KEV
+    type: kev
+
+  - name: NVD
+    type: nvd
+    min_cvss: 7.0               # only High/Critical
+    include_unscored: false     # brand-new CVEs often have no score yet
+
+  - name: GitHub Advisories
+    type: github_advisories
+    min_severity: high          # low | medium | high | critical
+    types: [reviewed, malware]  # malware = malicious npm/PyPI packages
+
+  - name: ransomware.live
+    type: ransomware_live
+    url: https://api.ransomware.live/v2/recentvictims
+
+  # ---------- News ----------
+  - {name: The Hacker News,     type: rss, url: "https://feeds.feedburner.com/TheHackersNews"}
+  - {name: BleepingComputer,    type: rss, url: "https://www.bleepingcomputer.com/feed/"}
+  - {name: Krebs on Security,   type: rss, url: "https://krebsonsecurity.com/feed/"}
+  - {name: SecurityWeek,        type: rss, url: "https://www.securityweek.com/feed/"}
+  - {name: Dark Reading,        type: rss, url: "https://www.darkreading.com/rss.xml"}
+  - {name: The Record,          type: rss, url: "https://therecord.media/feed"}
+  - {name: Help Net Security,   type: rss, url: "https://www.helpnetsecurity.com/feed/"}
+  - {name: Schneier on Security, type: rss, url: "https://www.schneier.com/feed/atom/"}
+
+  # ---------- Government / CERT ----------
+  - {name: CISA Advisories,     type: rss, url: "https://www.cisa.gov/cybersecurity-advisories/all.xml"}
+  - {name: SANS ISC,            type: rss, url: "https://isc.sans.edu/rssfeed_full.xml"}
+  - {name: CERT-FR,             type: rss, url: "https://www.cert.ssi.gouv.fr/feed/", enabled: true}
+
+  # ---------- Vendor threat research ----------
+  - {name: Google Project Zero, type: rss, url: "https://googleprojectzero.blogspot.com/feeds/posts/default"}
+  - {name: Microsoft Security,  type: rss, url: "https://www.microsoft.com/en-us/security/blog/feed/"}
+  - {name: Unit 42,             type: rss, url: "https://unit42.paloaltonetworks.com/feed/"}
+  - {name: Cisco Talos,         type: rss, url: "https://blog.talosintelligence.com/rss/"}
+  - {name: Kaspersky Securelist, type: rss, url: "https://securelist.com/feed/"}
+  - {name: ESET WeLiveSecurity, type: rss, url: "https://www.welivesecurity.com/en/rss/feed/"}
+  - {name: Check Point Research, type: rss, url: "https://research.checkpoint.com/feed/"}
+
+  # ---------- Community / forums / mailing lists ----------
+  - {name: r/netsec,            type: rss, url: "https://www.reddit.com/r/netsec/.rss"}
+  - {name: r/cybersecurity,     type: rss, url: "https://www.reddit.com/r/cybersecurity/.rss", max_items: 25}
+  - {name: r/blueteamsec,       type: rss, url: "https://www.reddit.com/r/blueteamsec/.rss"}
+  - {name: Full Disclosure,     type: rss, url: "https://seclists.org/rss/fulldisclosure.rss"}
+  - {name: oss-security,        type: rss, url: "https://seclists.org/rss/oss-sec.rss"}
+
+  # ---------- Exploits / PoCs ----------
+  - {name: Exploit-DB,          type: rss, url: "https://www.exploit-db.com/rss.xml", kind: exploit}
+
+  # ---------- Example: scrape a site/forum without RSS (disabled) ----------
+  - name: Example forum
+    type: html
+    enabled: false
+    url: https://forum.example.com/c/security/latest
+    base_url: https://forum.example.com
+    item_selector: "tr.topic-list-item"
+    title_selector: "a.title"
