@@ -61,6 +61,18 @@ python -m cyberwatch run --hours 72       # e.g. Monday catch-up
 
 **GitHub Actions (free, no server):** push the repo (private is fine) and add the secrets listed in `.github/workflows/daily-report.yml`. It runs every day at 06:00 UTC, and you can also start it by hand from the Actions tab.
 
+## Deployment (GitHub Actions)
+
+This repository runs itself on GitHub's free runners, so no PC or server needs to stay on.
+
+- **Workflow:** `.github/workflows/daily-report.yml` ("CyberWatch daily digest").
+- **When:** every day at 06:00 UTC (`cron: "0 6 * * *"`). Start it by hand from the Actions tab or with `gh workflow run "CyberWatch daily digest"`.
+- **What it does:** installs the dependencies, restores the "already reported" database from the Actions cache, runs `python -m cyberwatch run` (collect → build report → email), saves the database again, and attaches the HTML/TXT/JSON report to the run as an artifact for 14 days.
+- **Credentials:** stored only as encrypted repository secrets (Settings → Secrets and variables → Actions): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `MAIL_TO`, plus optional `NVD_API_KEY` and `GH_ADVISORY_TOKEN`. GitHub Advisories use the workflow's built-in token by default. `.env` is for local runs only and is git-ignored.
+- **Keep-alive:** GitHub disables scheduled workflows in public repos after 60 days without activity. A small `keepalive` job, which has only the `actions: write` permission, re-enables the workflow through the GitHub API on each scheduled run. This resets the timer without making commits or using a third-party action.
+- **Change the time:** edit the `cron` line. It is in **UTC**, so `0 6 * * *` = 07:00 in UTC+1. Scheduled runs may start a few minutes late when GitHub is busy.
+- **Known limitation:** Reddit usually blocks requests from GitHub's servers, so the Reddit feeds may show `FAIL` in the logs. The other sources and the email are not affected.
+
 ## Customising
 
 - **Add a feed:** add one line under `sources:` in `config.yaml`.
