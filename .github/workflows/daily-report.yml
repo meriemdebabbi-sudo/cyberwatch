@@ -1,6 +1,7 @@
 # Runs CyberWatch every day at 06:00 UTC (07:00 Tunis) on GitHub's free runners.
 # Add these repository secrets: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM, MAIL_TO
 # Optional: NVD_API_KEY, GH_ADVISORY_TOKEN
+# A small "keepalive" job stops GitHub from auto-disabling the schedule after 60 days.
 name: CyberWatch daily digest
 
 on:
@@ -54,3 +55,18 @@ jobs:
           name: cyberwatch-report
           path: reports/
           retention-days: 14
+
+  # GitHub disables scheduled workflows in public repos after 60 days without
+  # repository activity. Re-enabling this (already enabled) workflow through
+  # the API resets that timer: no commits, no third-party action.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Keep scheduled workflow enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily-report.yml/enable"
