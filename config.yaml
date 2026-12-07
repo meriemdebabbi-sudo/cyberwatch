@@ -69,9 +69,9 @@ sources:
   - {name: Check Point Research, type: rss, url: "https://research.checkpoint.com/feed/"}
 
   # ---------- Community / forums / mailing lists ----------
-  - {name: r/netsec,            type: rss, url: "https://www.reddit.com/r/netsec/.rss"}
-  - {name: r/cybersecurity,     type: rss, url: "https://www.reddit.com/r/cybersecurity/.rss", max_items: 25}
-  - {name: r/blueteamsec,       type: rss, url: "https://www.reddit.com/r/blueteamsec/.rss"}
+  - {name: r/netsec,            type: rss, url: "https://www.reddit.com/r/netsec/.rss", enabled: false}
+  - {name: r/cybersecurity,     type: rss, url: "https://www.reddit.com/r/cybersecurity/.rss", max_items: 25, enabled: false}
+  - {name: r/blueteamsec,       type: rss, url: "https://www.reddit.com/r/blueteamsec/.rss", enabled: false}
   - {name: Full Disclosure,     type: rss, url: "https://seclists.org/rss/fulldisclosure.rss"}
   - {name: oss-security,        type: rss, url: "https://seclists.org/rss/oss-sec.rss"}
 
